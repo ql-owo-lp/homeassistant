@@ -21,7 +21,7 @@ replace existing v1 automations.
 
 To install from this repository, open **Settings > Automations & scenes >
 Blueprints**, select **Import blueprint**, and enter
-`https://raw.githubusercontent.com/ql-owo-lp/homeassistant/main/blueprints/v2/state_based_entity_control.yaml`.
+`https://raw.githubusercontent.com/kevinxw/homeassistant/main/blueprints/v2/state_based_entity_control.yaml`.
 Alternatively, copy `blueprints/v2/state_based_entity_control.yaml` to
 `<config>/blueprints/automation/<namespace>/`, then reload automations.
 Create an automation with **Settings > Automations & scenes > Create
@@ -105,6 +105,11 @@ custom sequence is present, the sequence completely replaces that fallback.
 Custom sequences own their targets: select targets inside every service or
 device action in the action editor. The blueprint does not inject the core
 target lists into custom actions.
+
+The default actions skip targets that are missing or unavailable. If no default
+target is available, the run stops before calling an action. Existing scenes
+whose state is still `unknown` can still be activated. Custom action sequences
+retain control over their own targets and availability handling.
 
 Custom actions can contain normal UI actions, conditions, delays, scenes, or
 scripts. The resolved deactivation timeout still happens before a custom
@@ -327,3 +332,6 @@ The validators use the pinned Home Assistant 2026.7.2 container. The runtime
 validator exercises activation, delayed deactivation, manual-off lockout,
 trigger changes during lockout, and lockout expiry against real Home Assistant
 entities.
+
+Set `HOME_ASSISTANT_IMAGE` to test another exact Home Assistant version or image
+digest, for example `HOME_ASSISTANT_IMAGE=ghcr.io/home-assistant/home-assistant:2026.10.4`.

@@ -516,6 +516,14 @@ class RuntimeStructureTests(unittest.TestCase):
         self.assertEqual({"!input": "deactivation_actions"}, variables["deactivation_actions"])
         self.assertEqual({"!input": "logbook_enabled"}, variables["logbook_enabled"])
 
+    def test_default_actions_cannot_call_an_empty_or_unavailable_target_list(self):
+        branches = self.document["actions"][-1]["choose"]
+        for branch, variable in zip(branches, ["available_target_entities", "available_off_target_entities"]):
+            fallback = branch["sequence"][-1]["default"]
+            self.assertEqual("template", fallback[0]["condition"])
+            self.assertEqual("{{ " + variable + " | count > 0 }}", fallback[0]["value_template"])
+            self.assertEqual("{{ " + variable + " }}", fallback[1]["target"]["entity_id"])
+
     def test_volatile_decisions_are_refreshed_after_each_delay(self):
         required = {
             "execution_allowed",
@@ -647,6 +655,21 @@ class RuntimeTemplateBehaviorTests(unittest.TestCase):
                 target_entities=["light.main"],
             ),
         )
+
+    def test_default_targets_exclude_missing_and_unavailable_entities(self):
+        states = self.States({
+            "light.ready": SimpleNamespace(state="off"),
+            "light.offline": SimpleNamespace(state="unavailable"),
+            "scene.unused": SimpleNamespace(state="unknown"),
+        })
+        entities = ["light.ready", "light.offline", "light.missing", "scene.unused"]
+        for variable, key in [("available_target_entities", "target_entities"), ("available_off_target_entities", "off_target_entities")]:
+            with self.subTest(variable=variable):
+                self.assertEqual(["light.ready", "scene.unused"], self.render(variable, states=states, **{key: entities}))
+
+    def test_default_targets_are_empty_when_every_target_is_unavailable(self):
+        states = self.States({"light.offline": SimpleNamespace(state="unavailable")})
+        self.assertEqual([], self.render("available_target_entities", states=states, target_entities=["light.offline", "light.missing"]))
 
     def test_unknown_and_unavailable_triggers_are_excluded(self):
         entity_states = {
