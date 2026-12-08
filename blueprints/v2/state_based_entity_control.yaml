@@ -4,6 +4,7 @@ blueprint:
     Coordinate one or more target entities from matching trigger states, with
     configurable actions, light gates, blockers, time windows, and diagnostics.
   domain: automation
+  source_url: https://github.com/kevinxw/homeassistant/blob/main/blueprints/v2/state_based_entity_control.yaml
   homeassistant:
     min_version: 2026.7.0
   input:
@@ -589,6 +590,24 @@ variables:
     {%- endfor -%}
     {{ ns.entities }}
 
+  available_target_entities: &available_target_entities_template >-
+    {%- set ns = namespace(entities=[]) -%}
+    {%- for entity_id in target_entities -%}
+      {%- if states[entity_id] is not none and states(entity_id) != 'unavailable' -%}
+        {%- set ns.entities = ns.entities + [entity_id] -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{ ns.entities }}
+
+  available_off_target_entities: &available_off_target_entities_template >-
+    {%- set ns = namespace(entities=[]) -%}
+    {%- for entity_id in off_target_entities -%}
+      {%- if states[entity_id] is not none and states(entity_id) != 'unavailable' -%}
+        {%- set ns.entities = ns.entities + [entity_id] -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{ ns.entities }}
+
   activation_entities: &activation_entities_template >-
     {%- set ns = namespace(entities=[]) -%}
     {%- for entity_id in available_trigger_entities -%}
@@ -761,6 +780,8 @@ actions:
     variables: &refresh_volatile_decisions
       execution_allowed: *execution_allowed_template
       available_trigger_entities: *available_trigger_entities_template
+      available_target_entities: *available_target_entities_template
+      available_off_target_entities: *available_off_target_entities_template
       activation_entities: *activation_entities_template
       deactivation_entities: *deactivation_entities_template
       active_target_entities: *active_target_entities_template
@@ -817,9 +838,12 @@ actions:
                     value_template: "{{ activation_actions | count > 0 }}"
                 sequence: !input activation_actions
             default:
+              - alias: Require an available activation target
+                condition: template
+                value_template: "{{ available_target_entities | count > 0 }}"
               - action: homeassistant.turn_on
                 target:
-                  entity_id: !input target_entities
+                  entity_id: "{{ available_target_entities }}"
       - alias: Deactivation conditions match
         conditions:
           - alias: At least one trigger requests deactivation
@@ -891,6 +915,9 @@ actions:
                     value_template: "{{ deactivation_actions | count > 0 }}"
                 sequence: !input deactivation_actions
             default:
+              - alias: Require an available deactivation target
+                condition: template
+                value_template: "{{ available_off_target_entities | count > 0 }}"
               - action: homeassistant.turn_off
                 target:
-                  entity_id: "{{ off_target_entities }}"
+                  entity_id: "{{ available_off_target_entities }}"

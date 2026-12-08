@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+ha_image="${HOME_ASSISTANT_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.7.2}"
+
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 config_dir="$(mktemp -d)"
 trap 'rm -rf "${config_dir}"' EXIT
@@ -91,7 +93,7 @@ docker_command=(
   --user "$(id -u):$(id -g)"
   -v "${config_dir}:/config"
   -v "${repo_dir}/tests:/workspace/tests:ro"
-  ghcr.io/home-assistant/home-assistant:2026.7.2
+  "${ha_image}"
   python /workspace/tests/run_state_based_entity_control_runtime.py /config
 )
 
